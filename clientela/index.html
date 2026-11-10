@@ -913,6 +913,29 @@ td .mdl{margin-left:4px}
 .pr-set summary{cursor:pointer;font-weight:600;list-style:none}.pr-set summary::-webkit-details-marker{display:none}
 .pr-set summary::after{content:" +";color:var(--muted)}.pr-set[open] summary::after{content:" −"}
 .pr-set .fee-p{display:flex;flex-direction:column;gap:12px;padding:12px 0 0}
+/* ---------- the profession's own numbers (overview) ---------- */
+.role-p{margin:16px 0 0;padding:16px 18px 18px;border-radius:var(--r);background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 7%,#fff),#fff 70%);border:1px solid color-mix(in srgb,var(--pc) 22%,var(--line));display:flex;flex-direction:column;gap:14px;animation:fadeUp .4s both}
+.role-h{display:flex;gap:12px;align-items:flex-start}
+.role-h .prof-ico{width:34px;height:34px}.role-h .prof-ico svg{width:18px;height:18px}
+.role-h h3{font-size:1.02rem}.role-h p{color:var(--muted);font-size:.84rem;margin-top:3px;max-width:78ch}
+.role-p .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.rw .late{color:var(--bad);font-weight:700}
+.renew-l{display:flex;flex-wrap:wrap;gap:8px}
+.rn{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer;min-width:0;transition:border-color .15s}
+.rn:hover{border-color:var(--ink)}.rn span{display:flex;flex-direction:column;min-width:0}.rn b{font-size:.9rem}.rn small{color:var(--muted);font-size:.76rem}
+/* ---------- register: a measurement at each visit, several items in one visit ---------- */
+.dt-m{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}
+.dt-m input{width:84px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font:600 .86rem var(--f-mono);color:var(--ink)}
+.dt-m input:focus{outline:none;border-color:var(--blue);background:#fff}
+.dt-m em{font-style:normal}
+.ich{display:flex;flex-direction:column;gap:10px}
+.ichips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ichip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-left:4px solid var(--sc);border-radius:10px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.ichip:hover{border-color:var(--ink);border-left-color:var(--sc)}.ichip:active{transform:scale(.98)}
+.ichip.on{background:var(--lime-s)}
+.ichip b{font-size:.86rem;line-height:1.25}.ichip small{color:var(--muted);font:500 .76rem var(--f-mono)}
+.ich-done{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--good);font-size:.84rem}.ich-done svg{width:16px;height:16px}
+@media (max-width:640px){.role-p{padding:14px}.role-p .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ichips{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -1020,6 +1043,8 @@ const ICONS = {
   physio: '<path d="M12 3v18M7 8c0-2.2 2.2-3 5-3s5 .8 5 3-2.2 3-5 3-5 .8-5 3 2.2 3 5 3 5-.8 5-3"/>',
   photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   yoga: '<circle cx="12" cy="5" r="2"/><path d="M12 8v6M5 12l7 2 7-2M8 20l4-6 4 6"/>',
+  nutri: '<path d="M12 21c-4.5 0-7-3.4-7-7.5C5 9 8 7 10.5 7.6c.8.2 1.2.5 1.5.5s.7-.3 1.5-.5C16 7 19 9 19 13.5c0 4.1-2.5 7.5-7 7.5z"/><path d="M12 7.5c0-2 1-3.6 3-4.5"/>',
+  beauty: '<path d="M3 13c2.5-3 5.5-4.5 9-4.5s6.5 1.5 9 4.5"/><path d="M5 11.2 3.8 9M9 9.6 8.5 7.2M15 9.6l.5-2.4M19 11.2 20.2 9"/><path d="M7 15.5c1.4 1.3 3 2 5 2s3.6-.7 5-2"/>',
 };
 const NAV_ICONS = {
   overview: '<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
@@ -1228,7 +1253,7 @@ const PROF = [
   methods: [["Card", .5], ["Insurance", .15], ["Cash", .2], ["Bank transfer", .15]],
  },
  {
-  id: "photo", color: "--pink", name: T("Photographer", "Fotografo"), biz: "Luce Studio",
+  id: "photo", color: "--slate", name: T("Photographer", "Fotografo"), biz: "Luce Studio",
   blurb: T("Portraits, couples, weddings, brands", "Ritratti, coppie, matrimoni, brand"),
   who: T("clients", "clienti"), who1: T("client", "cliente"), oneoff: true, names: [["en", .5], ["cz", .25], ["it", .25]],
   unit: T("shoots", "servizi"), unit1: T("shoot", "servizio"), lead: 18,
@@ -1312,6 +1337,93 @@ const PROF = [
   ],
   corp: { n: T("Corporate classes via LinkedIn", "Lezioni aziendali via LinkedIn"), deals: .6, ticket: 2200, cost: 100, note: T("One company every ~7 weeks at ~€2,200 a year, €100/month on outreach", "Un'azienda ogni ~7 settimane a ~2.200 €/anno, 100 €/mese di contatti") },
   methods: [["Card", .55], ["ClassPass", .14], ["Apple/Google Pay", .2], ["Cash", .06], ["Bank transfer", .05]],
+},
+{
+  id: "nutri", color: "--sun", name: T("Nutritionist", "Nutrizionista"), biz: "Studio Equilibrio",
+  blurb: T("First visits, check-ups, nutrition programmes", "Prime visite, controlli, percorsi alimentari"),
+  who: T("patients", "pazienti"), who1: T("patient", "paziente"), names: [["cz", .45], ["it", .35], ["en", .2]],
+  unit: T("visits", "visite"), unit1: T("visit", "visita"),
+  baseNew: 9, growth: .018, churn: .16, renew: .45, repeat: .05, upgrade: .55, keep: .78, reviewRate: .3, capacity: 34, elasticity: -.3, freq: [1, 1],
+  season: [1.6,1.3,1.15,1.05,1.2,1.1,.6,.55,1.35,1.1,.9,.55],
+  hours: { 8: 2, 9: 3, 10: 3, 11: 2, 14: 3, 15: 3, 16: 3, 17: 3, 18: 2 }, days: [1.1,1.1,1.1,1.1,.9,.2,0],
+  services: [
+    { n: T("First visit (75′)", "Prima visita (75′)"), p: 90, kind: "oneoff", w: .42 },
+    { n: T("Check-up", "Controllo"), p: 50, kind: "oneoff", w: .2, every: 28 },
+    { n: T("3-month programme (6 check-ups)", "Percorso 3 mesi (6 controlli)"), p: 270, kind: "pack", sessions: 6, perWeek: .5, w: .26 },
+    { n: T("Online follow-up (monthly)", "Follow-up online (mensile)"), p: 45, kind: "sub", perWeek: .25, w: .12 },
+  ],
+  extras: [
+    { n: T("Body composition (BIA)", "Bioimpedenza (BIA)"), p: 30, attach: .22 },
+    { n: T("Weekly meal plan", "Piano pasti settimanale"), p: 25, attach: .12 },
+    { n: T("Blood test review", "Lettura esami del sangue"), p: 35, attach: .06 },
+  ],
+  channels: [
+    { n: T("Doctor referrals", "Invio medico"), w: .2, conv: .7, churn: .7 },
+    { n: T("Google Maps", "Google Maps"), w: .2, conv: .45, spend: 50 },
+    { n: "Instagram", w: .2, conv: .25, spend: 90, trend: .3 },
+    { n: T("Booking portals", "Portali prenotazione"), w: .12, conv: .55, comm: .12, churn: 1.3 },
+    { n: T("Gym & trainer partners", "Palestre e trainer partner"), w: .1, conv: .5 },
+    { n: T("Word of mouth", "Passaparola"), w: .18, conv: .62, churn: .7 },
+  ],
+  originLabel: T("Where patients live", "Dove vivono i pazienti"), origins: DISTRICTS,
+  segments: [
+    { n: T("Weight loss", "Dimagrimento"), w: .42 }, { n: T("Sport", "Sport"), w: .16 }, { n: T("Gut health", "Intestino e digestione"), w: .14 },
+    { n: T("Diabetes & cholesterol", "Diabete e colesterolo"), w: .1, mult: 1.1 }, { n: T("Pregnancy", "Gravidanza"), w: .08 }, { n: T("Vegetarian & vegan", "Vegetariani e vegani"), w: .1 },
+  ],
+  fields: [
+    { k: "goal", n: T("Goal", "Obiettivo"), type: "select", auto: "segment" },
+    { k: "kg0", n: T("Weight at first visit (kg)", "Peso alla prima visita (kg)"), type: "number", range: [56, 112] },
+    { k: "kg1", n: T("Weight at last check-up (kg)", "Peso all'ultimo controllo (kg)"), type: "number", auto: "progressKg" },
+    { k: "waist", n: T("Waist (cm)", "Girovita (cm)"), type: "number", range: [68, 118] },
+    { k: "allerg", n: T("Intolerances", "Intolleranze"), type: "select", opts: [["—", .7], ["Lattosio", .14], ["Glutine", .06], ["Nichel", .05], ["Frutta secca", .05]] },
+  ],
+  corp: { n: T("Nutrition talks and check-ups for companies via LinkedIn", "Incontri e check-up nutrizionali per aziende via LinkedIn"), deals: .5, ticket: 1400, cost: 80, note: T("One company every 2 months at ~€1,400, €80/month on outreach", "Un'azienda ogni 2 mesi a ~1.400 €, 80 €/mese di contatti") },
+  methods: [["Card", .5], ["Bank transfer", .25], ["Cash", .15], ["Apple/Google Pay", .1]],
+ },
+ {
+  id: "beauty", color: "--pink", name: T("Beauty salon", "Studio estetico"), biz: "Studio Bella",
+  blurb: T("Waxing, lashes, brows, nails, laser", "Cerette, ciglia, sopracciglia, unghie, laser"),
+  who: T("clients", "clienti"), who1: T("client", "cliente"), names: [["cz", .6], ["it", .2], ["en", .2]],
+  unit: T("appointments", "appuntamenti"), unit1: T("appointment", "appuntamento"),
+  baseNew: 26, growth: .016, churn: .12, renew: .5, repeat: .05, upgrade: .08, keep: .82, reviewRate: .28, capacity: 95, elasticity: -.5, freq: [1, 1],
+  season: [.8,.85,1,1.1,1.3,1.4,1.2,.95,1,.95,.9,1.25],
+  hours: { 9: 3, 10: 3, 11: 3, 12: 2, 13: 2, 14: 3, 15: 3, 16: 4, 17: 4, 18: 3, 19: 1 }, days: [.9,1,1.1,1.1,1.2,.9,0],
+  services: [
+    { n: T("Full leg wax", "Ceretta gambe intere"), p: 35, kind: "oneoff", w: .2, every: 35 },
+    { n: T("Bikini & underarm wax", "Ceretta inguine e ascelle"), p: 25, kind: "oneoff", w: .14, every: 35 },
+    { n: T("Lash lift", "Laminazione ciglia"), p: 55, kind: "oneoff", w: .12, every: 42 },
+    { n: T("Lash extensions refill", "Refill extension ciglia"), p: 45, kind: "oneoff", w: .14, every: 21 },
+    { n: T("Brow shaping & tint", "Sopracciglia e tinta"), p: 22, kind: "oneoff", w: .14, every: 28 },
+    { n: T("Gel manicure", "Manicure semipermanente"), p: 32, kind: "oneoff", w: .16, every: 21 },
+    { n: T("Laser hair removal (6 sessions)", "Epilazione laser (6 sedute)"), p: 420, kind: "pack", sessions: 6, perWeek: .2, w: .1 },
+  ],
+  extras: [
+    { n: T("Brow add-on", "Aggiunta sopracciglia"), p: 12, attach: .22 },
+    { n: T("Aftercare cream", "Crema post-trattamento"), p: 18, attach: .1 },
+    { n: T("Lash serum", "Siero ciglia"), p: 29, attach: .05 },
+    { n: T("Gift card", "Buono regalo"), p: 50, attach: .02 },
+  ],
+  channels: [
+    { n: "Instagram", w: .3, conv: .3, spend: 110, trend: .2 },
+    { n: T("Google Maps", "Google Maps"), w: .22, conv: .45, spend: 40 },
+    { n: T("Booking apps", "App di prenotazione"), w: .14, conv: .6, comm: .1, churn: 1.3 },
+    { n: T("Word of mouth", "Passaparola"), w: .24, conv: .65, churn: .7 },
+    { n: "TikTok", w: .06, conv: .2, spend: 40, trend: .5, churn: 1.4 },
+    { n: T("Walk-in", "Passaggio in vetrina"), w: .04, conv: .5 },
+  ],
+  originLabel: T("Where clients live", "Dove vivono le clienti"), origins: DISTRICTS,
+  segments: [
+    { n: T("Waxing regulars", "Fisse ceretta"), w: .3, svc: 0 }, { n: T("Lashes & brows", "Ciglia e sopracciglia"), w: .3, svc: 3 }, { n: T("Nails", "Unghie"), w: .22, svc: 5 },
+    { n: T("Laser", "Laser"), w: .1, svc: 6, mult: 1.05 }, { n: T("Brides & events", "Spose ed eventi"), w: .08, mult: 1.3 },
+  ],
+  fields: [
+    { k: "fav", n: T("Usual treatment", "Trattamento abituale"), type: "select", auto: "segment" },
+    { k: "skin", n: T("Skin type", "Tipo di pelle"), type: "select", opts: [["Normale", .45], ["Sensibile", .3], ["Secca", .15], ["Grassa", .1]] },
+    { k: "allerg", n: T("Allergies / notes", "Allergie / note"), type: "text", gen: ["—", "—", "—", "—", "Lattice", "Colla ciglia: patch test", "Pelle reattiva alla cera calda"] },
+    { k: "rating", n: T("Review stars", "Stelle recensione"), type: "number", auto: "rating" },
+  ],
+  corp: { n: T("Bridal parties and company beauty days via Instagram", "Spose e giornate beauty aziendali via Instagram"), deals: 1, ticket: 450, cost: 60, note: T("One bridal party or company day a month at ~€450, €60/month on content", "Una sposa o giornata aziendale al mese a ~450 €, 60 €/mese di contenuti") },
+  methods: [["Card", .55], ["Cash", .2], ["Apple/Google Pay", .2], ["Bank transfer", .05]],
  },
 ];
 
@@ -1461,7 +1573,7 @@ function buy(db, c, date, sIdx) {
       if (td > NOW) (db.future = db.future || []).push({ c: c.id, d: td, s: sIdx }); else addBook(db, c, td, sIdx);
     } else addBook(db, c, date, sIdx);
   }
-  if (svc.kind === "pack") addSessions(db, c, date, svc.sessions, Math.max(1, c.freq), sIdx);
+  if (svc.kind === "pack") addSessions(db, c, date, svc.sessions, svc.perWeek || Math.max(1, c.freq), sIdx);
   return tx;
 }
 
@@ -1478,7 +1590,7 @@ function lifecycle(db, c, ch, start) {
   if (d > NOW) return;
   const churnMult = ch.churn || 1;
   let guard = 0;
-  while (d <= NOW && guard++ < 60) {
+  while (d <= NOW && guard++ < (P.keep ? 160 : 60)) {
     const svc = P.services[sIdx];
     if (svc.kind === "sub") {
       let m = 0; const day = d.getDate();
@@ -1497,9 +1609,14 @@ function lifecycle(db, c, ch, start) {
     }
     buy(db, c, d, sIdx);
     if (svc.kind === "pack") {
-      const weeks = svc.sessions / Math.max(1, c.freq);
+      const weeks = svc.sessions / (svc.perWeek || Math.max(1, c.freq));
       const next = new Date(+d + weeks * 7 * DAY);
       if (R() < P.renew * (churnMult < 1 ? 1.15 : 1)) { d = next; if (R() < .2) sIdx = pickPlan(); continue; }
+      return;
+    }
+    // a treatment with a return cycle (a wax, a refill, a check-up): most come back on it, a few switch treatment
+    if (svc.every) {
+      if (R() < (P.keep || .8) * (churnMult < 1 ? 1.06 : churnMult > 1 ? .94 : 1)) { d = withHour(new Date(+d + Math.round(svc.every * (.8 + R() * .7)) * DAY)); { const wd = (d.getDay() + 6) % 7; if (P.days[wd] < .2) d.setDate(d.getDate() + (wd === 6 ? 1 : 2)); } if (R() < .08) sIdx = P.services.indexOf(wpick(P.services, s => s.w)); continue; }
       return;
     }
     // one-off purchase: maybe upgrade to a plan, or come back later
@@ -2137,9 +2254,11 @@ VIEWS.overview = el => {
     ${hc("main", L("Revenue", "Incassato"), num(S1.rev), lensDelta(S1.rev, S0?.rev) + " " + esc(L(`${nf(S1.paying)} paying ${who()}`, `${nf(S1.paying)} ${who()} paganti`)))}
     ${fk ? hc("", L("Fixed costs", "Costi fissi"), num(fk), esc(L("a month, the same every month", "al mese, uguale ogni mese")) + (nextCost ? "<br>" + esc(L(`from ${nextCost.l}: ${eur(nextCost.a)}`, `da ${nextCost.l}: ${eur(nextCost.a)}`)) : ""))
       : hc("", L(`New ${who()}`, `Nuovi ${who()}`), num(S1.newC, "nf"), lensDelta(S1.newC, S0?.newC))}
-    ${hc("", visit ? Cap(unit()) : L(`${Who()} with ${unit()}`, `${Who()} con lezioni`), num(visit ? w1.les : act1, "nf"), visit ? lensDelta(w1.les, w0?.les) : lensDelta(act1, act0) + " " + esc(L(`${nf(S1.newC)} new in the period`, `${nf(S1.newC)} nuovi nel periodo`)))}
+    ${hc("", visit ? Cap(unit()) : L(`${Who()} with ${unit()}`, `${Who()} con ${unit()}`), num(visit ? w1.les : act1, "nf"), visit ? lensDelta(w1.les, w0?.les) : lensDelta(act1, act0) + " " + esc(L(`${nf(S1.newC)} new in the period`, `${nf(S1.newC)} nuovi nel periodo`)))}
     ${hc("", visit ? L("Per booking", "Per prenotazione") : L(`${Cap(unit())} held`, `${Cap(unit())} svolte`), visit ? (w1.les ? num(S1.rev / w1.les) : "—") : num(w1.les, "nf"), visit ? "" : lensDelta(w1.les, w0?.les) + " " + esc(w1.days ? L(`${nf(w1.days)} days worked · ${eur(S1.rev / w1.days)} a day`, `${nf(w1.days)} giorni lavorati · ${eur(S1.rev / w1.days)} al giorno`) : ""))}
   </div>`;
+  const rk = lensKpis(r).filter(k => !["revenue", "newC"].includes(k.k)).slice(0, 6);
+  if (rk.length) h += `<section class="role-p" style="--pc:var(${P.color})" aria-label="${esc(tr(lens().title))}"><div class="role-h"><span class="prof-ico">${icon(ICONS[P.id] || ICONS.trainer)}</span><div><h3>${esc(tr(lens().title))}</h3><p>${esc(tr(lens().why))}</p></div></div>${kpiCards(rk)}</section>`;
   // the months the period covers; one month alone is drawn day by day
   const mA = Math.max(0, monthIdx(r.a), M.from >= 0 ? M.from : 0), mB = clamp(monthIdx(r.b), 0, NM - 1), ms = [];
   for (let i = Math.min(mA, mB); i <= mB; i++) ms.push(i);
@@ -2161,12 +2280,15 @@ VIEWS.overview = el => {
     <div class="panel c4 mo"><div class="ph"><div><h3>${Cap(lmD.toLocaleDateString(loc(), { month: "long" }))}${lmD.getFullYear() !== NOW.getFullYear() ? " " + lmD.getFullYear() : ""}</h3><p>${isCur ? L("How the month is going", "Come sta andando il mese") : L("How the month went", "Com'è andato il mese")}</p></div></div>
       ${card}
       <button class="more-link" data-go="revenue" data-revm="${lm}">${L("Open the month in Revenue", "Apri il mese in Ricavi")} →</button></div>
-    <div class="panel c6"><div class="ph"><div><h3>${visit ? t("upcoming") : past ? L("Who stopped", "Chi si è fermato") : L("To get back in touch", "Da ricontattare")}</h3><p>${visit ? t("upcomingSub") : past ? L(`Their last ${unit(false)} was in this period`, `La loro ultima ${unit(false)} è stata in questo periodo`) : L(`${Cap(who())} who have not come for 6 weeks or more`, `${Cap(who())} che non vengono da almeno 6 settimane`)}</p></div></div><div class="rows" id="ovA"></div></div>
+    <div class="panel c6"><div class="ph"><div><h3>${visit ? t("upcoming") : past ? L("Who stopped", "Chi si è fermato") : L("To get back in touch", "Da ricontattare")}</h3><p>${visit ? t("upcomingSub") : past ? L(`Their last ${unit(false)} was in this period`, `La loro ultima ${unit(false)} è stata in questo periodo`) : overdueList().length ? L(`Past their usual return, with nothing booked`, `Dovevano già tornare e non hanno prenotato`) : L(`${Cap(who())} who have not come for 6 weeks or more`, `${Cap(who())} che non vengono da almeno 6 settimane`)}</p></div></div><div class="rows" id="ovA"></div></div>
     <div class="panel c6"><div class="ph"><div><h3>${L(`New ${who()}`, `Nuovi ${who()}`)}</h3><p>${L("Who started in the period", "Chi ha iniziato nel periodo")}</p></div></div><div class="rows" id="ovN"></div></div>
     <div class="panel c6"><div class="ph"><div><h3>${L("Where the money comes from", "Da dove arrivano gli incassi")}</h3><p>${L(`By type of ${unit(false)}, in the period`, `Per tipo di ${unit(false)}, nel periodo`)}</p></div></div><div class="shr" id="ovC"></div></div>
     <div class="panel c6"><div class="ph"><div><h3>${L(`Top ${who()}`, `${Who()} che rendono di più`)}</h3><p>${L("Paid in the period", "Incassato nel periodo")}</p></div></div><div class="rows" id="ovT"></div><button class="more-link" data-view="clients">${L("See all", "Vedi tutti")} →</button></div>
   </div>`;
+  const due = !visit && hasPack() ? renewalsDue().slice(0, 8) : [];
+  if (due.length) h = h.replace(/<\/div>\s*$/, `<div class="panel c12 renew-p"><div class="ph"><div><h3>${L("Packages about to run out", "Pacchetti quasi finiti")}</h3><p>${L("The right moment to offer the next one: before the last session", "Il momento giusto per proporre il prossimo: prima dell'ultima seduta")}</p></div></div><div class="renew-l">${due.map(x => `<button type="button" class="rn" data-client="${x.c.id}">${avatar(x.c)}<span><b>${esc(x.c.name)}</b><small>${x.left ? L(`${x.left} left of ${x.total}`, `${x.left} ${x.left === 1 ? "rimasta" : "rimaste"} su ${x.total}`) : L("finished", "finito")} · ${esc(tr(P.services[x.p.s]?.n) || "")}</small></span></button>`).join("")}</div></div></div>`);
   el.innerHTML = h;
+  drawKpis(el, rk);
   // revenue in the period: by month, or by day when the period is one month
   if (one) {
     const y = lmD.getFullYear(), mo = lmD.getMonth(), n = daysIn(y, mo), rv = new Array(n).fill(0);
@@ -2186,7 +2308,10 @@ VIEWS.overview = el => {
   const none = txt => `<p class="empty-s">${esc(txt)}</p>`;
   if (visit) upcomingList($("#ovA", el), 6);
   else {
-    const q = (past ? DB.clients.filter(c => c.first && c.last && inR(c.last, r.a, r.b) && c.status !== "active") : DB.clients.filter(c => c.first && c.status === "risk")).sort((a, b) => b.last - a.last).slice(0, 6);
+    const od = past ? [] : overdueList();
+    if (od.length) $("#ovA", el).innerHTML = od.slice(0, 6).map(x => row(x.c, `<b class="late">+${nf(x.late)} ${L(x.late === 1 ? "day" : "days", x.late === 1 ? "giorno" : "giorni")}</b><small>${L("last", "ultima")} ${fdate(x.last, { day: "numeric", month: "short" })}</small>`, L("usually every ", "di solito ogni ") + gapText(x.gap) + " · " + esc(tr(P.services[currentSvc(x.c)]?.n) || chName(x.c.ch)))).join("") + (od.length > 6 ? `<p class="empty-s">${L(`and ${od.length - 6} more`, `e altri ${od.length - 6}`)}</p>` : "");
+    const q = od.length ? [] : (past ? DB.clients.filter(c => c.first && c.last && inR(c.last, r.a, r.b) && c.status !== "active") : DB.clients.filter(c => c.first && c.status === "risk")).sort((a, b) => b.last - a.last).slice(0, 6);
+    if (!od.length)
     $("#ovA", el).innerHTML = q.length ? q.map(c => { const pr = priceOf(c); return row(c, `${fdate(c.last, { day: "numeric", month: "long" })}<small>${Math.round((NOW - c.last) / DAY / 7)} ${L("weeks ago", "settimane fa")}</small>`, esc(chName(c.ch)) + (pr ? " · " + eur(pr.cur) + " " + L(`a ${unit(false)}`, `a ${unit(false)}`) : "")); }).join("") : none(past ? L("No one: everyone came back afterwards.", "Nessuno: sono tornati tutti anche dopo.") : L("No one: everyone came recently.", "Nessuno: tutti sono venuti di recente."));
   }
   const nw = DB.clients.filter(c => startOf(c) && inR(startOf(c), r.a, r.b)).sort((a, b) => startOf(b) - startOf(a));
@@ -3140,9 +3265,23 @@ const LENSES = {
   trainer: {
     model: "rel", title: T("What matters for a personal trainer", "Cosa conta per un personal trainer"),
     why: T("Clients train with you for months: what counts is how long they stay, how often they come and whether they renew.", "I clienti si allenano con te per mesi: conta quanto restano, quanto spesso vengono e se rinnovano."),
-    kpis: ["revenue", "activeNow", "newC", "stay", "freq", "renewal", "noshow", "ltv"],
+    kpis: ["revenue", "activeNow", "newC", "stay", "freq", "renewal", "noshow", "improved", "overdue"],
     panels: ["survival:8", "stayDist:4", "freq:4", "ladder:4", "prepaid:4"],
     report: ["revenue", "active", "newC", "freq", "renewal", "noshow"],
+  },
+  nutri: {
+    model: "rel", title: T("What matters for a nutritionist", "Cosa conta per un nutrizionista"),
+    why: T("Patients come for a programme with regular check-ups: what counts is how many start one after the first visit, whether they keep coming to check-ups and how their weight changes.", "I pazienti vengono per un percorso con controlli regolari: conta quanti lo iniziano dopo la prima visita, se tornano ai controlli e come cambia il peso."),
+    kpis: ["revenue", "newC", "toPlan", "activeNow", "gap", "overdue", "improved", "renewal"],
+    panels: ["survival:8", "courseDist:4", "freq:4", "ladder:4", "prepaid:4"],
+    report: ["revenue", "newC", "toPlan", "active", "gap", "renewal"],
+  },
+  beauty: {
+    model: "rel", title: T("What matters for a beauty salon", "Cosa conta per uno studio estetico"),
+    why: T("Clients come back on a rhythm (a wax every 5 weeks, a refill every 3): what counts is that they keep to it, how much each visit is worth and how often the chair stays empty.", "Le clienti tornano con un ritmo (una ceretta ogni 5 settimane, un refill ogni 3): conta che lo rispettino, quanto vale ogni visita e quante volte la poltrona resta vuota."),
+    kpis: ["revenue", "newC", "activeNow", "perVisit", "gap", "overdue", "extras", "noshow"],
+    panels: ["survival:8", "stayDist:4", "freq:4", "ladder:4", "prepaid:4"],
+    report: ["revenue", "newC", "active", "perVisit", "gap", "extras"],
   },
   physio: {
     model: "rel", title: T("What matters for a physiotherapist", "Cosa conta per un fisioterapista"),
@@ -3160,6 +3299,42 @@ const LENSES = {
   },
 };
 const lens = () => LENSES[P.id] || (P.oneoff ? LENSES.tour : LENSES.trainer);
+/* ---------- return rhythm: every client has their own (a weekly lesson, a wax every 5 weeks, a check-up a month) ----------
+   The rhythm is the median gap between their last visits; with fewer than three visits, the cycle of the treatment
+   they take (service "every", in days). A client is late when the gap since the last visit is well past their rhythm
+   and nothing is booked: the people worth a message today. */
+function cycles() {
+  return memo("cyc", () => {
+    const by = new Map(), out = new Map();
+    for (const b of DB.books) { if (b.ns || isTrialSvc(b.s) || b.d > NOW) continue; const k = Math.round(+dayStart(b.d) / DAY); if (!by.has(b.c)) by.set(b.c, new Set()); by.get(b.c).add(k); }
+    for (const [id, set] of by) {
+      const c = DB.clients[id]; if (!c) continue;
+      const u = [...set].sort((a, b) => a - b), gaps = [];
+      for (let i = Math.max(1, u.length - 7); i < u.length; i++) { const g = u[i] - u[i - 1]; if (g <= 150) gaps.push(g); }
+      const sv = P.services[currentSvc(c)];
+      let g = gaps.length >= 2 ? median(gaps) : sv?.every || (sv?.kind === "pack" && sv.perWeek ? 7 / sv.perWeek : null);
+      if (!g) continue;
+      g = clamp(Math.round(g), 3, 120);
+      const last = dayStart(new Date(u[u.length - 1] * DAY + 12 * 3600e3));
+      out.set(id, { gap: g, last, due: new Date(+last + g * DAY), n: u.length });
+    }
+    return out;
+  });
+}
+function overdueList() {
+  return memo("odl", () => {
+    const cy = cycles(), out = [];
+    for (const c of DB.clients) {
+      if (!c.first || c.next || c.status === "lapsed" || c.status === "lead" || c.subActive && hasSessionsAhead(c)) continue;
+      const x = cy.get(c.id); if (!x) continue;
+      const late = Math.round((NOW - x.due) / DAY);
+      if (late > Math.max(4, x.gap * .35) && late < Math.max(60, x.gap * 3)) out.push({ c, ...x, late });
+    }
+    return out.sort((a, b) => a.late / a.gap - b.late / b.gap);
+  });
+}
+const hasSessionsAhead = c => (DB.upcoming || []).some(u => u.c === c.id && u.d > NOW);
+const gapText = g => g < 13 ? L(`${g} days`, `${g} giorni`) : g < 50 ? (Math.round(g / 7) === 1 ? L("week", "settimana") : L(`${Math.round(g / 7)} weeks`, `${Math.round(g / 7)} settimane`)) : (Math.round(g / 30.4) === 1 ? L("month", "mese") : L(`${Math.round(g / 30.4)} months`, `${Math.round(g / 30.4)} mesi`));
 const isVisit = () => lens().model === "visit";
 const unit = (pl = true) => tr(pl ? P.unit : P.unit1) || (pl ? L("sessions", "sessioni") : L("session", "sessione"));
 const Cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -3323,6 +3498,21 @@ const KDEF = {
   improved: { c: "--teal", lab: () => { const r = resultsStats(); return r ? L(`${r.pr.lab()} improved`, `${r.pr.lab()} migliorato`) : L("Improved", "Migliorati"); }, f: v => v == null ? "—" : pct(v), rate: 1, now: () => { const r = resultsStats(); return { v: r && r.n >= 3 ? r.rate : null, p: null, hint: r && r.n >= 3 ? L(`${nf(r.n)} ${who()} with both values`, `${nf(r.n)} ${who()} con entrambi i valori`) : L("record start and latest value", "registra valore iniziale e attuale") }; }, sp: null },
   ltv: { c: "--slate", lab: () => t("ltv"), f: eur, now: () => ({ v: lifetimeValue(), p: null, hint: L(`average per ${who(false)}, all time`, `media per ${who(false)}, da sempre`) }), sp: null },
 };
+// the numbers that only some professions need: rhythm of returns, who is late, value of a visit, first visit → programme
+Object.assign(KDEF, {
+  gap: { c: "--teal", lab: () => L("They come back every", "Tornano ogni"), f: v => v == null ? "—" : gapText(Math.round(v)), neutral: 1, calc: (a, b) => { const gs = []; for (const x of visitGaps()) if (x.d >= a && x.d <= b) gs.push(x.g); return gs.length >= 5 ? median(gs) : null; }, sp: null, hint: () => L("typical time between two visits", "tempo tipico tra due visite") },
+  overdue: { c: "--coral", lab: () => L("Late on their rhythm", "In ritardo sul solito"), f: nf0, inv: 1, now: () => ({ v: overdueList().length, p: null, hint: L(`${who()} to call: past their usual return, nothing booked`, `${who()} da chiamare: oltre il solito ritorno, niente prenotato`) }), sp: null },
+  perVisit: { c: "--violet", lab: () => L("Spent per visit", "Spesa per visita"), f: eur, calc: (a, b) => { const v = new Set(); let rev = 0; for (const x of DB.txns) if (x.st !== "refund" && x.d >= a && x.d <= b) { rev += x.a; v.add(x.c + "|" + dayKey(x.d)); } return v.size ? rev / v.size : null; }, sp: null, hint: () => L("treatments and products together", "trattamenti e prodotti insieme") },
+  toPlan: { c: "--sun", lab: () => L("First visit → programme", "Prima visita → percorso"), f: v => v == null ? "—" : pct(v), rate: 1, calc: (a, b) => { const nw = DB.clients.filter(c => c.first && startOf(c) >= a && startOf(c) <= b && NOW - startOf(c) > 14 * DAY); if (nw.length < 3) return null; return nw.filter(c => c.txIdx.some(i => ["pack", "sub"].includes(P.services[DB.txns[i].s]?.kind) && DB.txns[i].k === "svc")).length / nw.length; }, sp: null, hint: () => L("new patients who bought a programme", "nuovi pazienti che hanno preso un percorso") },
+});
+function visitGaps() {
+  return memo("vgap", () => {
+    const by = new Map(), out = [];
+    for (const b of DB.books) { if (b.ns || isTrialSvc(b.s) || b.d > NOW) continue; if (!by.has(b.c)) by.set(b.c, []); by.get(b.c).push(b.d); }
+    for (const ds of by.values()) { ds.sort((x, y) => x - y); for (let i = 1; i < ds.length; i++) { const g = Math.round((dayStart(ds[i]) - dayStart(ds[i - 1])) / DAY); if (g >= 1 && g <= 150) out.push({ d: ds[i], g }); } }
+    return out;
+  });
+}
 function kpiKeys(list) {
   const shortStay = survival().maxK < 12; // under a year of history the expected stay is a guess
   return list.map(k => k === "trialConv" && trialSvc() < 0 ? (list.includes("churn") ? "stay" : "churn") : k === "improved" && !(resultsStats()?.n >= 3) ? "stay" : k === "reviews" && !ratingField() ? "extras" : k === "renewal" && !hasPack() ? "held" : k)
@@ -3626,7 +3816,7 @@ VIEWS.today = el => {
   if (isVisit()) h += `<div><button class="btn main" data-act="dayBook">${icon(IC.plus)}${L("New booking for this day", "Nuova prenotazione per questo giorno")}</button></div>`;
   h += `</div>`;
   if (!isVisit()) {
-    h += `<div class="panel"><div class="ph"><div><h3>${past ? L(`Who had a ${unit(false)}?`, `Chi ha fatto ${unit(false)}?`) : L(`Book a ${unit(false)}`, `Prenota una ${unit(false)}`)}</h3><p>${past ? L("One tap records the lesson and its payment at the student's price.", `Un tocco registra la ${unit(false)} e il pagamento al prezzo dello ${who(false)}.`) : L("One tap books them for this day.", "Un tocco li prenota per questo giorno.")}</p></div>
+    h += `<div class="panel"><div class="ph"><div><h3>${past ? L("Who came?", "Chi è venuto?") : L("Who is coming?", "Chi viene?")}</h3><p>${past ? L("One tap records the lesson and its payment at the student's price.", "Un tocco registra presenza e pagamento, al prezzo di ciascuno.") : L("One tap books them for this day.", "Un tocco li prenota per questo giorno.")}</p></div>
       <label class="search" style="flex:none;min-width:180px">${icon(IC.search)}<input id="dayQ" type="search" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}"></label></div>
       <div id="dayAdd"></div>
       <button class="btn ghost sm" data-act="dayNew" style="margin-top:12px">${icon(IC.plus)}${L(`New ${who(false)}`, `Nuovo ${who(false)}`)}</button></div>`;
@@ -3653,6 +3843,7 @@ VIEWS.today = el => {
       if (a === "miss") setAttendance(en, false);
       if (a === "open") openClient(en.c.id);
       if (a === "pay") payModal(en.c);
+      if (a === "items") itemsModal(en.c, en.d);
       if (a === "collect") { for (const ti of en.c.txIdx) { const x = DB.txns[ti]; if (x.st === "pending") x.st = "paid"; } refreshClient(DB, en.c); persistClient(en.c); afterChange(); toast(L("Marked as paid", "Segnato come pagato")); }
       if (a === "star") { const rf = ratingField(); if (rf) { en.c.f[rf.k] = +e.target.closest("[data-v]").dataset.v; en.c.review = 1; persistClient(en.c); afterChange(); } }
     }
@@ -3666,6 +3857,12 @@ VIEWS.today = el => {
       persistClient(c); afterChange();
       toast(`${c.name}: ${unit(false)} ${L("added", "aggiunta")}${ch ? " · " + eur(ch.a) : ""}`);
     }
+  };
+  el.onchange = e => {
+    if (e.target.dataset.a !== "meas") return;
+    const en = ents[+e.target.closest("[data-i]").dataset.i], mp = measPair(), v = e.target.value.trim();
+    en.c.f[mp.b] = v === "" ? "" : +v; if (v !== "" && (en.c.f[mp.a] === "" || en.c.f[mp.a] == null)) en.c.f[mp.a] = +v; // the first value is also the starting one
+    persistClient(en.c); afterChange(); toast(`${en.c.name}: ${mp.lab().toLowerCase()} ${v || "—"}${v ? mp.unit || "" : ""}`);
   };
   const q = $("#dayQ", el);
   if (q) {
@@ -3685,6 +3882,30 @@ VIEWS.today = el => {
     q.oninput = draw; draw();
   }
 };
+// the progress a profession measures at each visit (weight, pain, grade): written straight in the day's tile
+const measPair = () => RESULT_PAIRS.find(r => r.kind !== "level" && P.fields.some(f => f.k === r.a) && P.fields.some(f => f.k === r.b));
+// one visit, several things: a wax plus brows, a lesson plus materials. Each tap adds it to the day, the window stays open
+function itemsModal(c, d) {
+  const items = [...P.services.map((s, i) => s.trial || ["pack", "sub"].includes(s.kind) ? null : { k: "svc", i, n: tr(s.n), p: priceFor(c, "svc", i), col: col(i) }), ...P.extras.map((x, i) => ({ k: "ext", i, n: tr(x.n), p: priceFor(c, "ext", i), col: "var(--pink)" }))].filter(Boolean);
+  const chip = o => `<button type="button" class="ichip" data-k="${o.k}" data-s="${o.i}" style="--sc:${o.col}"><b>${esc(o.n)}</b><small>${eur(o.p)}</small></button>`;
+  const svc = items.filter(o => o.k === "svc"), ext = items.filter(o => o.k === "ext");
+  const form = modal(L("Add to the visit", "Aggiungi alla visita") + " · " + c.name, `<div class="full ich">
+    ${svc.length ? `<span class="eyebrow">${L("Services", "Servizi")}</span><div class="ichips">${svc.map(chip).join("")}</div>` : ""}
+    ${ext.length ? `<span class="eyebrow">${L("Extras and products", "Extra e prodotti")}</span><div class="ichips">${ext.map(chip).join("")}</div>` : ""}
+    <p class="muted-p ich-done" hidden></p>
+    <button type="button" class="more-link" data-other style="align-self:flex-start">${L("Other amount or date…", "Altro importo o data…")}</button></div>`, () => {});
+  form.querySelector(".acts").hidden = true;
+  const added = [], done = $(".ich-done", form), close = () => form.closest(".modal")?.parentElement?.remove();
+  form.addEventListener("click", ev => {
+    if (ev.target.closest("[data-other]")) { close(); payModal(c); return; }
+    const b = ev.target.closest(".ichip"); if (!b) return;
+    const o = items.find(x => x.k === b.dataset.k && x.i === +b.dataset.s), last = c.txIdx.map(i => DB.txns[i]).filter(x => x && x.a > 0).pop();
+    addPayment(c, { k: o.k, s: o.i, a: o.p, d: new Date(+d + 6e4 * (added.length + 1)), m: last?.m || methodsList()[0], st: "paid" });
+    persistClient(c); afterChange(); added.push(o);
+    done.hidden = false; done.innerHTML = `${icon(IC.up)} ${L("Added", "Aggiunto")}: ${added.map(x => `<b>${esc(x.n)}</b> ${eur(x.p)}`).join(", ")}`;
+    b.classList.add("on");
+  });
+}
 // the week around the chosen day: tap a day to open it
 function weekStrip(day) {
   const m0 = dayStart(day); m0.setDate(m0.getDate() - ((m0.getDay() + 6) % 7));
@@ -3694,7 +3915,7 @@ function weekStrip(day) {
   const lbl = days[0].getMonth() === days[6].getMonth() ? `${days[0].getDate()} – ${fdate(days[6], { day: "numeric", month: "long" })}` : `${fdate(days[0], { day: "numeric", month: "short" })} – ${fdate(days[6], { day: "numeric", month: "short" })}`;
   return `<div class="panel wstrip"><div class="ws-top"><button class="btn ghost sm" data-day="-7" aria-label="${esc(L("Previous week", "Settimana prima"))}">‹</button><div><b>${esc(L("Week of ", "Settimana ") + lbl)}</b><small>${nf(sum(cnt))} ${unit(sum(cnt) !== 1)}${isVisit() ? "" : " · " + eur(rev)}</small></div><button class="btn ghost sm" data-day="7" aria-label="${esc(L("Next week", "Settimana dopo"))}">›</button></div>
     <div class="ws-days">${days.map((d, k) => { const off = P.week && !(P.week[k] > 0) && !cnt[k], n = cnt[k], cap = P.week?.[k] || max;
-      return `<button type="button" class="wsd${sameDay(d, day) ? " on" : ""}${sameDay(d, new Date()) ? " today" : ""}${off ? " off" : ""}" data-dset="${isoDay(d)}" aria-pressed="${sameDay(d, day)}"><small>${esc(d.toLocaleDateString(loc(), { weekday: "short" }))}</small><b>${d.getDate()}</b><span class="ws-bar"><i style="--f:${Math.min(1, n / cap).toFixed(2)}"></i></span><em>${n ? `${n} ${L("les.", "lez.")}` : pl[k] ? `${pl[k]} ${L("booked", "pren.")}` : off ? L("off", "libero") : "—"}</em></button>`; }).join("")}</div></div>`;
+      return `<button type="button" class="wsd${sameDay(d, day) ? " on" : ""}${sameDay(d, new Date()) ? " today" : ""}${off ? " off" : ""}" data-dset="${isoDay(d)}" aria-pressed="${sameDay(d, day)}"><small>${esc(d.toLocaleDateString(loc(), { weekday: "short" }))}</small><b>${d.getDate()}</b><span class="ws-bar"><i style="--f:${Math.min(1, n / cap).toFixed(2)}"></i></span><em>${n ? `${n} ${L("done", "fatte")}` : pl[k] ? `${pl[k]} ${L("booked", "pren.")}` : off ? L("off", "libero") : "—"}</em></button>`; }).join("")}</div></div>`;
 }
 function dayRow(e, i, past) {
   const c = e.c, time = !e.d.getHours() && !e.d.getMinutes() && untimed() ? "" : e.d.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" });
@@ -3708,9 +3929,11 @@ function dayRow(e, i, past) {
   const acts = st === "plan"
     ? (past ? `<button class="btn ghost sm ok" data-a="came">✓ ${L("Came", "C'era")}</button><button class="btn ghost sm" data-a="miss">${L("Missed", "Assente")}</button>` : "")
     : st === "came" ? `<button class="btn ghost sm" data-a="miss" title="${esc(L("Mark as missed", "Segna come assente"))}">${L("Missed", "Assente")}</button>` : `<button class="btn ghost sm ok" data-a="came">✓ ${L("Came", "C'era")}</button>`;
+  const mp = st === "came" ? measPair() : null, mf = mp && P.fields.find(f => f.k === mp.b);
+  const meas = mf ? `<label class="dt-m" title="${esc(tr(mf.n))}"><span>${esc(mp.lab())}</span><input type="number" step="0.1" inputmode="decimal" data-a="meas" value="${esc(String(c.f[mp.b] ?? ""))}" placeholder="—" aria-label="${esc(tr(mf.n))}">${mp.unit ? `<em>${esc(mp.unit.trim())}</em>` : ""}</label>` : "";
   return `<div class="dtile ${st}" data-i="${i}" style="--sc:${col(e.s)};--i:${i}">
     <div class="dt-top">${avatar(c)}<div class="day-n"><button type="button" class="lnk" data-a="open">${esc(c.name)}</button><small><i class="sd"></i>${sub}</small>${stars}</div><span class="dt-st">${badge}</span></div>
-    <div class="dt-bot">${paid ? `<b class="dt-p">${eur(paid)}</b>` : `<span class="dt-p muted">${st === "miss" ? L("no charge", "niente da pagare") : ""}</span>`}<div class="day-a">${acts}${owed ? `<button class="btn ghost sm" data-a="collect" title="${esc(L("Mark open payments as paid", "Segna i pagamenti aperti come pagati"))}">${L("Collect", "Incassa")} ${eur(owed)}</button>` : ""}${!isVisit() ? `<button class="btn ghost sm ic" data-a="pay" aria-label="${esc(t("addPay"))}" title="${esc(t("addPay"))}">${icon(IC.euro)}</button><button class="btn ghost sm ic" data-a="del" aria-label="${esc(L("Remove", "Togli"))}" title="${esc(L("Remove", "Togli"))}">${icon(IC.x)}</button>` : ""}</div></div></div>`;
+    ${meas}<div class="dt-bot">${paid ? `<b class="dt-p">${eur(paid)}</b>` : `<span class="dt-p muted">${st === "miss" ? L("no charge", "niente da pagare") : ""}</span>`}<div class="day-a">${acts}${owed ? `<button class="btn ghost sm" data-a="collect" title="${esc(L("Mark open payments as paid", "Segna i pagamenti aperti come pagati"))}">${L("Collect", "Incassa")} ${eur(owed)}</button>` : ""}${!isVisit() ? `<button class="btn ghost sm ic" data-a="items" aria-label="${esc(L("Add a service or product", "Aggiungi servizio o prodotto"))}" title="${esc(L("Add a service or product", "Aggiungi servizio o prodotto"))}">${icon(IC.plus)}</button><button class="btn ghost sm ic" data-a="del" aria-label="${esc(L("Remove", "Togli"))}" title="${esc(L("Remove", "Togli"))}">${icon(IC.x)}</button>` : ""}</div></div></div>`;
 }
 
 /* ================= revenue: pick a month, compare it with the one before, see how it all grows =================
@@ -3802,7 +4025,7 @@ VIEWS.revenue = el => {
     ["--teal", L("Days worked", "Giorni lavorati"), S.days, pv("days"), "nf", fc ? L(`${fc.left} still to work`, `${fc.left} ancora da lavorare`) : ""],
     ["--lime", L("Per day worked", "Per giorno lavorato"), S.perDay, pv("perDay"), "eur", ""],
     ["--sun", L(`Average price a ${unit(false)}`, `Prezzo medio a ${unit(false)}`), S.perLes, pv("perLes"), "eur", ""],
-    ["--coral", L(`${Who()} who came`, `${Who()} con lezioni`), S.act, pv("act"), "nf", ""],
+    ["--coral", L(`${Who()} who came`, `${Who()} con ${unit()}`), S.act, pv("act"), "nf", ""],
     ["--pink", L(`New ${who()}`, `Nuovi ${who()}`), S.nw.length, S0 ? S0.nw.length : null, "nf", ""],
     ...(S.costs ? [["--ink", L("Net of fixed costs", "Netto dei costi fissi"), S.net, pv("net"), "eur", L(`${eur(S.costs)} of costs`, `${eur(S.costs)} di costi`)]] : []),
   ];
@@ -3894,7 +4117,7 @@ function exportSheets(a, b) {
     rows: DB.clients.filter(c => c.first || c.status === "lead").map(c => { const pr = priceOf(c), s = startOf(c), mo = s ? Math.max(1, (Math.min(+NOW, +(c.last || NOW)) - s) / DAY / 30.44) : 0; return [c.name, chName(c.ch), stLabel(c.status), s ? new Date(s) : null, pr ? Math.round(pr.cur) : null, pr ? Math.round(pr.first) : null, X.att[c.id] || 0, mo ? Math.round((X.att[c.id] || 0) / mo * 10) / 10 : null, c.last ? new Date(c.last) : null, c.spent, sum(c.txIdx.map(i => DB.txns[i]).filter(x => inP(x.d) && x.st !== "refund").map(x => x.a)), c.email || "", c.phone || "", c.note || ""]; }).sort((x, y) => y[9] - x[9]) });
   const svcs = P.services.map((s, i) => i).filter(i => !P.services[i].trial && DB.txns.some(x => x.k === "svc" && x.s === i));
   sheets.push({ key: "mon", name: L("Months", "Mesi"), desc: L("Revenue, lessons, days worked, prices, new students, net, month by month", "Incassi, lezioni, giorni, prezzi, nuovi studenti, netto, mese per mese"),
-    cols: [{ h: L("Month", "Mese") }, { h: L("Revenue", "Incassato") + cur, t: "m" }, { h: L("vs month before", "vs mese prima"), t: "p" }, { h: U }, { h: L("Days worked", "Giorni lavorati") }, { h: L("Per day worked", "Per giorno lavorato") + cur, t: "m" }, { h: L(`Avg price a ${unit(false)}`, `Prezzo medio a ${unit(false)}`) + cur, t: "m" }, { h: L(`${Who()} with lessons`, `${Who()} con lezioni`) }, { h: L("New", "Nuovi") }, { h: L("Fixed costs", "Costi fissi") + cur, t: "m" }, { h: L("Net", "Netto") + cur, t: "m" }, ...svcs.map(i => ({ h: tr(P.services[i].n) + cur, t: "m" }))],
+    cols: [{ h: L("Month", "Mese") }, { h: L("Revenue", "Incassato") + cur, t: "m" }, { h: L("vs month before", "vs mese prima"), t: "p" }, { h: U }, { h: L("Days worked", "Giorni lavorati") }, { h: L("Per day worked", "Per giorno lavorato") + cur, t: "m" }, { h: L(`Avg price a ${unit(false)}`, `Prezzo medio a ${unit(false)}`) + cur, t: "m" }, { h: L(`${Who()} with lessons`, `${Who()} con ${unit()}`) }, { h: L("New", "Nuovi") }, { h: L("Fixed costs", "Costi fissi") + cur, t: "m" }, { h: L("Net", "Netto") + cur, t: "m" }, ...svcs.map(i => ({ h: tr(P.services[i].n) + cur, t: "m" }))],
     rows: ms.map(i => { const s = monthStats(i), pp = prevWith(i); return [monthLong(i), s.rev, pp >= 0 && M.rev[pp] ? s.rev / M.rev[pp] - 1 : null, s.les, s.days, s.days ? Math.round(s.perDay) : null, s.perLes ? Math.round(s.perLes) : null, s.act, s.nw.length, s.costs, s.net, ...svcs.map(k => s.svc.get(k)?.v || 0)]; }) });
   sheets.push({ key: "pri", name: L("Price history", "Storico prezzi"), desc: L("Every price change of every student", "Ogni cambio di prezzo di ogni studente"),
     cols: [{ h: Who(false) }, { h: L("From", "Dal") }, { h: L("Price", "Prezzo") + cur, t: "m" }, { h: L("Change", "Variazione"), t: "p" }],
