@@ -645,6 +645,7 @@ html,body{background:var(--page)}
 .hc .v{font:700 clamp(1.5rem,2.3vw,2rem) var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
 .hc .s{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.76rem;color:var(--faint)}
 .hero.h3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tax-t td small.sub{display:block}.tax-v{color:var(--coral,#d9480f)}
 .month-hero{display:flex;flex-direction:column;gap:12px}
 .hc.pot{background:var(--lime-s);border-color:transparent}
 .cap-p{gap:10px}.cap-bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--soft2)}
@@ -986,7 +987,7 @@ const I = {
   footnote: T("One platform for every independent professional. Your clients, your numbers, clear decisions.", "Una piattaforma per ogni libero professionista. I tuoi clienti, i tuoi numeri, decisioni chiare."),
   nav_overview: T("Overview", "Panoramica"), nav_clients: T("Clients", "Clienti"), nav_revenue: T("Revenue", "Ricavi"),
   nav_marketing: T("Marketing", "Marketing"), nav_retention: T("Retention", "Fidelizzazione"), nav_schedule: T("Schedule", "Agenda"),
-  nav_insights: T("AI insights", "Insight AI"), nav_simulator: T("What-if", "Simulatore"), nav_data: T("Data", "Dati"), nav_report: T("Report", "Report"), nav_today: T("Day register", "Registro"), nav_export: T("Export", "Esporta"), nav_prices: T("Review prices", "Rivedi i prezzi"),
+  nav_insights: T("AI insights", "Insight AI"), nav_simulator: T("What-if", "Simulatore"), nav_data: T("Data", "Dati"), nav_report: T("Report", "Report"), nav_taxes: T("Taxes", "Tasse"), nav_today: T("Day register", "Registro"), nav_export: T("Export", "Esporta"), nav_prices: T("Review prices", "Rivedi i prezzi"),
   p30: T("30d", "30g"), p90: T("90d", "90g"), p12: T("12m", "12m"), pall: T("All", "Tutto"),
   pickTitle: T("Choose a profession", "Scegli la professione"),
   pickSub: T("Same platform, different fields, KPIs and advice. The demo data changes with it.", "Stessa piattaforma, campi, KPI e consigli diversi. I dati demo cambiano di conseguenza."),
@@ -1067,6 +1068,7 @@ const NAV_ICONS = {
   schedule: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   insights: '<path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.7z"/>',
   today: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 13l2.5 2.5L16 10"/>',
+  taxes: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   prices: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   export: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 14v6h16v-6"/>',
   report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 17v-3M13 17v-5M16 17v-2"/>',
@@ -4410,6 +4412,54 @@ VIEWS.prices = el => {
   el.onchange = e => { const i = e.target.closest("[data-raise]"); if (!i) return; const v = +i.value; if (v > 0) o.raise[i.dataset.raise] = v; else delete o.raise[i.dataset.raise]; saveRaise(); redraw(); };
 };
 
+/* ================= taxes: VAT on a platform's commission (Gabri, 31 Dec 2026) =================
+   Lucia pays no tax on private or school lessons. On Preply lessons she owes VAT (21%) on Preply's
+   commission (18% of what the student pays), month by month, by the 25th of the month after.
+   Amounts are stored net (what reaches the teacher): gross = net / (1 - fee). */
+const vatRate = () => { let v = NaN; try { v = parseFloat(localStorage.getItem("clientela-ins.vat")); } catch (e) { } return isFinite(v) && v >= 0 && v < 1 ? v : .21; };
+function taxMonths() {
+  const out = new Map();
+  for (const x of DB.txns) {
+    if (x.st === "refund" || !(x.a > 0)) continue;
+    const mi = monthIdx(x.d), o = out.get(mi) || { mi, n: 0, net: 0, gross: 0, usd: 0, other: 0, otherN: 0 };
+    const fee = x.k === "svc" ? feeOf(x.s) : 0;
+    if (fee > 0) { const g = x.a / (1 - fee), rate = +P.services[x.s]?.rate || 0; o.n++; o.net += x.a; o.gross += g; if (rate) o.usd += g / rate; }
+    else { o.other += x.a; o.otherN++; }
+    out.set(mi, o);
+  }
+  const v = vatRate();
+  return [...out.values()].map(o => ({ ...o, comm: o.gross - o.net, vat: (o.gross - o.net) * v })).sort((a, b) => b.mi - a.mi);
+}
+VIEWS.taxes = el => {
+  const v = vatRate(), fs = P.services.find(s => +s.fee > 0), fee = +fs?.fee || 0, plat = fs ? String(tr(fs.n)).replace(/^(Lezione su|Lesson on)\s+/i, "") : "Preply";
+  let h = vhead(L("Taxes", "Tasse"), L("Taxes", "Tasse"), L(`VAT on ${plat}'s commission, month by month. Private and school ${unit()} owe no tax.`, `IVA sulla commissione di ${plat}, mese per mese. Le ${unit()} private e a scuola non pagano tasse.`), periodBar());
+  if (!fs) { el.innerHTML = h + emptyState(L("No platform with a commission", "Nessuna piattaforma con commissione"), L("Set a commission on a service in Review prices (exchange rate and commission) to see the VAT here.", "Imposta una commissione su un servizio in Rivedi i prezzi (cambio e commissione) per vedere qui l'IVA."), false); return; }
+  const r = rangeFor(PERIOD), a = monthIdx(r.a), b = monthIdx(r.b);
+  const rows = taxMonths().filter(o => o.mi >= a && o.mi <= b && o.n);
+  const due = mi => { const d = monthDate(mi + 1); d.setDate(25); return d; };
+  const last = rows[0], tot = k => sum(rows.map(o => o[k]));
+  const curM = monthIdx(NOW), open = last && last.mi === curM && NOW.getDate() < daysIn(NOW.getFullYear(), NOW.getMonth());
+  h += `<div class="pr-sum">
+    <span><small>${last ? L(`VAT for ${monthLabel(last.mi, true)}`, `IVA di ${monthLabel(last.mi, true)}`) : L("VAT", "IVA")}</small><b>${last ? eur(last.vat) : "—"}</b><em>${last ? L(`to pay by ${fdate(due(last.mi))}`, `da versare entro il ${fdate(due(last.mi))}`) + (open ? L(" · month still running", " · mese ancora in corso") : "") : L("no lessons in the period", "nessuna lezione nel periodo")}</em></span>
+    <span><small>${L("VAT in the period", "IVA nel periodo")}</small><b>${eur(tot("vat"))}</b><em>${L(`${nf(rows.length)} months · ${pct(v)} of the commission`, `${nf(rows.length)} mesi · ${pct(v)} della commissione`)}</em></span>
+    <span><small>${L(`Paid by students on ${plat}`, `Pagato dagli studenti su ${plat}`)}</small><b>${eur(tot("gross"))}</b><em>${usdF(tot("usd"))} · ${L(`${nf(tot("n"))} ${unit()}`, `${nf(tot("n"))} ${unit()}`)}</em></span>
+  </div>`;
+  h += `<div class="panel pr-p"><div class="tablewrap"><table class="mm tax-t"><thead><tr><th>${L("Month", "Mese")}</th><th class="num">${L(`${Cap(unit())} on ${plat}`, `${Cap(unit())} su ${plat}`)}</th><th class="num">${L("Students paid", "Pagato dagli studenti")}</th><th class="num">${L(`${plat} commission`, `Commissione ${plat}`)} ${pct(fee)}</th><th class="num">${L("Reaches you", "Arriva a te")}</th><th class="num">${L("VAT to pay", "IVA da versare")} ${pct(v)}</th><th>${L("By", "Entro")}</th><th class="num">${L("Other lessons, no tax", "Altre lezioni, senza tasse")}</th></tr></thead><tbody>
+    ${rows.length ? rows.map(o => `<tr><td><b>${esc(Cap(monthLabel(o.mi, true)))}</b>${o.mi === curM ? `<small class="sub">${L("still running", "in corso")}</small>` : ""}</td>
+      <td class="num">${nf(o.n)}</td>
+      <td class="num"><b>${eur(o.gross)}</b>${o.usd ? `<small class="sub">${usdF(Math.round(o.usd * 100) / 100)}</small>` : ""}</td>
+      <td class="num">${eur(o.comm)}</td>
+      <td class="num">${eur(o.net)}</td>
+      <td class="num"><b class="tax-v">${eur(o.vat)}</b></td>
+      <td>${fdate(due(o.mi), { day: "numeric", month: "short", year: "numeric" })}</td>
+      <td class="num">${o.otherN ? `${nf(o.otherN)}<small class="sub">${eur(o.other)}</small>` : "—"}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-s" style="text-align:center;padding:28px">${L(`No ${plat} lessons in this period.`, `Nessuna lezione su ${plat} in questo periodo.`)}</td></tr>`}
+    </tbody>${rows.length > 1 ? `<tfoot><tr><td><b>${L("Total", "Totale")}</b></td><td class="num">${nf(tot("n"))}</td><td class="num"><b>${eur(tot("gross"))}</b><small class="sub">${usdF(Math.round(tot("usd") * 100) / 100)}</small></td><td class="num">${eur(tot("comm"))}</td><td class="num">${eur(tot("net"))}</td><td class="num"><b class="tax-v">${eur(tot("vat"))}</b></td><td></td><td class="num">${nf(tot("otherN"))}<small class="sub">${eur(tot("other"))}</small></td></tr></tfoot>` : ""}</table></div>
+    <p class="muted-p" style="margin:12px 0 0;font-size:.8rem">${L(`Students pay in dollars; amounts in ${CUR} use the exchange rate set in Review prices. The commission is the difference between what students pay and what reaches you. Check the amounts with your accountant before paying.`, `Gli studenti pagano in dollari; gli importi in ${CUR} usano il cambio impostato in Rivedi i prezzi. La commissione è la differenza tra quanto paga lo studente e quanto arriva a te. Controlla gli importi con il commercialista prima di pagare.`)}</p></div>
+    <details class="panel pr-set"><summary>${L("VAT rate", "Aliquota IVA")}</summary><div class="fee-p"><div class="fee-r"><b>${L("VAT on the commission", "IVA sulla commissione")}</b><label><span><input type="number" class="fee-in" id="vatIn" min="0" max="99" step="1" value="${Math.round(v * 100)}"> %</span></label><small>${L("Commission and exchange rate are set in Review prices.", "Commissione e cambio si impostano in Rivedi i prezzi.")}</small></div></div></details>`;
+  el.innerHTML = h;
+  $("#vatIn", el)?.addEventListener("change", e => { const x = +e.target.value; if (x >= 0 && x < 100) { try { localStorage.setItem("clientela-ins.vat", String(x / 100)); } catch (err) { } renderView(); toast(L("VAT rate saved", "Aliquota IVA salvata")); } });
+};
+
 /* ================= persistence: saved workspaces in the artifact database =================
    workspaces/{ws}                -> settings (name, profession, currency, price list, channels, goal, start date)
    workspaces/{ws}/chunks/{k}     -> { clients: { <clientKey>: client with its payments and sessions } }
@@ -5697,9 +5747,9 @@ function showCsv(kind, data) {
 APP.demoNames = {};
 const bizName = () => STORE.active ? (STORE.meta?.name || "—") : demoName();
 // the four pages used every day, then the deeper analysis, then data
-const NAV = ["overview", "today", "clients", "revenue", "prices", "#analysis", "schedule", "insights", "simulator", "report", "export", "|", "data"]; // retention and marketing are off the menu (Gabri, Nov 2026)
+const NAV = ["overview", "today", "clients", "revenue", "prices", "taxes", "#analysis", "schedule", "insights", "simulator", "report", "export", "|", "data"]; // retention and marketing are off the menu (Gabri, Nov 2026)
 function renderNav() {
-  $("#nav").innerHTML = NAV.map(v => v === "|" ? `<div class="sep"></div>` : v === "#analysis" ? `<div class="nav-group">${L("Analysis", "Analisi")}</div>` : `<button type="button" data-view="${v}" aria-current="${APP.view === v}">${icon(NAV_ICONS[v])}<span>${v === "clients" ? Who() : v === "retention" && isVisit() ? L("Reviews & returns", "Recensioni e ritorni") : t("nav_" + v)}</span></button>`).join("");
+  $("#nav").innerHTML = NAV.filter(v => v !== "taxes" || hasFee() || EDITION).map(v => v === "|" ? `<div class="sep"></div>` : v === "#analysis" ? `<div class="nav-group">${L("Analysis", "Analisi")}</div>` : `<button type="button" data-view="${v}" aria-current="${APP.view === v}">${icon(NAV_ICONS[v])}<span>${v === "clients" ? Who() : v === "retention" && isVisit() ? L("Reviews & returns", "Recensioni e ritorni") : t("nav_" + v)}</span></button>`).join("");
 }
 function crumb() {
   const prof = tr(P.name);
