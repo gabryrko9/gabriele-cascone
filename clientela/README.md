@@ -10,3 +10,9 @@ One page, no server: open `index.html` or the GitHub Pages address and it works.
 
 This folder holds the built page. The source lives with Gabriele and is built with `python3 build.py`.
 Client names and client profiles are not part of this public page: they are imported from a private profile file.
+
+## Teachers edition (`insegnanti/`)
+
+The same tool with only the private-tutor profession, in Italian first: students, lessons, packs, free trials, revenue.
+It keeps its own data (separate from the full version on the same site), so a teacher sees nothing about other professions or about Gabriele's clients.
+Address once GitHub Pages is on: `https://gabryrko9.github.io/gabriele-cascone/clientela/insegnanti/`.
