@@ -1736,9 +1736,9 @@ function refreshClient(db, c, initial) {
    The public build ships with no profiles: client names never live in public code.
    Profiles are added by the private build or imported from a profile file (kept in this browser). */
 const PROFILES = [];
-const PROFILE_KEYS = ["who", "who1", "names", "oneoff", "baseNew", "growth", "repeat", "upgrade", "reviewRate", "capacity", "elasticity", "holdDays", "churn", "renew", "freq", "summerChurn", "trialRate", "season", "hours", "days", "services", "extras", "channels", "originLabel", "origins", "segments", "fields", "corp", "methods", "portal", "cur", "real", "trialFirst", "week", "costs", "studentInfo", "eurRate"];
+const PROFILE_KEYS = ["who", "who1", "names", "oneoff", "baseNew", "growth", "repeat", "upgrade", "reviewRate", "capacity", "elasticity", "holdDays", "churn", "renew", "freq", "summerChurn", "trialRate", "season", "hours", "days", "services", "extras", "channels", "originLabel", "origins", "segments", "fields", "corp", "methods", "portal", "cur", "real", "trialFirst", "week", "costs", "studentInfo", "eurRate", "trialLogFrom"];
 // what a saved workspace keeps from its profile, so it works even where the profile is not installed
-const EXT_KEYS = ["who", "who1", "oneoff", "holdDays", "freq", "elasticity", "hours", "days", "originLabel", "origins", "segments", "fields", "corp", "methods", "portal", "trialFirst", "week", "eurRate"];
+const EXT_KEYS = ["who", "who1", "oneoff", "holdDays", "freq", "elasticity", "hours", "days", "originLabel", "origins", "segments", "fields", "corp", "methods", "portal", "trialFirst", "week", "eurRate", "trialLogFrom"];
 const profileById = id => PROFILES.find(p => p.id === id);
 function profBase(profId, profileId) {
   const base = PROF.find(p => p.id === profId) || PROF[0];
@@ -2740,8 +2740,8 @@ function addPayment(c, o) {
   return tx;
 }
 function addSession(c, o, quiet) {
-  if (o.d > NOW) { DB.upcoming = DB.upcoming || []; DB.upcoming.push({ c: c.id, d: o.d, s: o.s }); DB.upcoming.sort((a, b) => a.d - b.d); }
-  else DB.books.push({ c: c.id, d: o.d, s: o.s, ns: o.ns || 0, size: c.size });
+  if (o.d > NOW) { DB.upcoming = DB.upcoming || []; DB.upcoming.push({ c: c.id, d: o.d, s: o.s, ...(o.ts != null ? { ts: o.ts, tp: o.tp || 0 } : {}) }); DB.upcoming.sort((a, b) => a.d - b.d); }
+  else DB.books.push({ c: c.id, d: o.d, s: o.s, ns: o.ns || 0, size: c.size, ...(o.ts != null ? { ts: o.ts, tp: o.tp || 0 } : {}) });
   if (!quiet) refreshClient(DB, c);
 }
 function deleteClient(c) {
@@ -3836,6 +3836,7 @@ const sameDay = (a, b) => dayStart(a).getTime() === dayStart(b).getTime();
 function currentSvc(c) {
   if (c.subActive && c.sub != null) return c.sub;
   const s = LX().svcTx[c.id]; if (s.length) return s[s.length - 1].s;
+  const tb = DB.books.find(b => b.c === c.id && b.ts != null); if (tb) return tb.ts; // after a logged trial: where it came from
   const i = P.services.findIndex(x => !x.trial); return i < 0 ? 0 : i;
 }
 function dayEntries(day) {
@@ -3848,7 +3849,7 @@ function setAttendance(e, came) {
   const c = e.c;
   if (e.kind === "plan") {
     DB.upcoming = DB.upcoming.filter(u => u !== e.ref);
-    DB.books.push({ c: c.id, d: e.d, s: e.s, ns: came ? 0 : 1, size: c.size }); DB.books.sort((a, b) => a.d - b.d);
+    DB.books.push({ c: c.id, d: e.d, s: e.s, ns: came ? 0 : 1, size: c.size, ...(e.ref.ts != null ? { ts: e.ref.ts, tp: e.ref.tp || 0 } : {}) }); DB.books.sort((a, b) => a.d - b.d);
   } else e.ref.ns = came ? 0 : 1;
   refreshClient(DB, c); persistClient(c); afterChange();
 }
@@ -3898,7 +3899,7 @@ VIEWS.today = el => {
     h += `<div class="panel"><div class="ph"><div><h3>${past ? L("Who came?", "Chi è venuto?") : L("Who is coming?", "Chi viene?")}</h3><p>${past ? L("One tap records the lesson and its payment at the student's price.", "Un tocco registra presenza e pagamento, al prezzo di ciascuno.") : L("One tap books them for this day.", "Un tocco li prenota per questo giorno.")}</p></div>
       <label class="search" style="flex:none;min-width:180px">${icon(IC.search)}<input id="dayQ" type="search" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}"></label></div>
       <div id="dayAdd"></div>
-      <button class="btn ghost sm" data-act="dayNew" style="margin-top:12px">${icon(IC.plus)}${L(`New ${who(false)}`, `Nuovo ${who(false)}`)}</button></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" data-act="dayNew">${icon(IC.plus)}${L(`New ${who(false)}`, `Nuovo ${who(false)}`)}</button><button class="btn ghost sm" data-act="dayTrial">${icon(IC.plus)}${L("Trial lesson", "Lezione di prova")}</button></div></div>`;
   }
   el.innerHTML = h;
   const goDay = d => { APP.day = +dayStart(d); renderView(); };
@@ -3928,9 +3929,10 @@ VIEWS.today = el => {
     }
     if (e.target.closest("[data-act=dayBook]")) clientModal(null, { tdate: isoDay(day) });
     if (e.target.closest("[data-act=dayNew]")) clientModal();
+    if (e.target.closest("[data-act=dayTrial]")) trialModal(day);
     const ad = e.target.closest("[data-add]");
     if (ad) {
-      const c = DB.clients[+ad.dataset.add], d = dayTime(day), tri = !c.first && P.trialFirst && !DB.books.some(b => b.c === c.id && isTrialSvc(b.s)) && P.services.findIndex(x => x.trial), s = tri >= 0 && tri !== false ? tri : currentSvc(c), ch = past ? chargeFor(c, s) : null;
+      const c = DB.clients[+ad.dataset.add], d = dayTime(day), tri = !c.first && P.trialFirst && !trialsLogged(day) && !DB.books.some(b => b.c === c.id && isTrialSvc(b.s)) && P.services.findIndex(x => x.trial), s = tri >= 0 && tri !== false ? tri : currentSvc(c), ch = past ? chargeFor(c, s) : null;
       if (ch) addPayment(c, { k: "svc", s, a: ch.a, d, m: ch.m, st: "paid", logSession: true });
       else addSession(c, { d, s, ns: 0 });
       persistClient(c); afterChange();
@@ -3952,7 +3954,7 @@ VIEWS.today = el => {
       const list = DB.clients.filter(c => (c.first || c.status === "lead") && !ids.has(c.id) && (s ? c.name.toLowerCase().includes(s) : ["active", "risk", "lead"].includes(c.status)))
         .sort((a, b) => (onWd.get(b.id) || 0) - (onWd.get(a.id) || 0) || (b.last || 0) - (a.last || 0)).slice(0, s ? 24 : 60);
       const tile = c => { const sv = currentSvc(c), ch = chargeFor(c, sv), cr = hasPack() ? creditLeft(c) : null;
-        return `<button type="button" class="tap" data-add="${c.id}" style="--sc:${col(sv)}" title="${esc(c.name + " · " + (tr(P.services[sv]?.n) || ""))}">${avatar(c)}<span><b>${esc(c.name)}</b><small>${c.status === "lead" && P.trialFirst ? L("free trial", "prova gratuita") : ch && past ? esc(eur(ch.a)) : esc(tr(P.services[sv]?.n) || "")}${cr && c.status !== "lapsed" ? " · " + L(`${cr.left} left`, `${cr.left} rimaste`) : ""}</small></span></button>`; };
+        return `<button type="button" class="tap" data-add="${c.id}" style="--sc:${col(sv)}" title="${esc(c.name + " · " + (tr(P.services[sv]?.n) || ""))}">${avatar(c)}<span><b>${esc(c.name)}</b><small>${c.status === "lead" && P.trialFirst && !trialsLogged(day) ? L("free trial", "prova gratuita") : ch && past ? esc(eur(ch.a)) : esc(tr(P.services[sv]?.n) || "")}${cr && c.status !== "lapsed" ? " · " + L(`${cr.left} left`, `${cr.left} rimaste`) : ""}</small></span></button>`; };
       const used = [...new Set(list.map(currentSvc))], legend = used.length > 1 ? `<div class="tap-lg">${used.map(k => `<span><i class="sd" style="--sc:${col(k)}"></i>${esc(tr(P.services[k]?.n) || "")}</span>`).join("")}</div>` : "";
       const lead = s ? [] : list.filter(c => c.status === "lead"), reg = s ? [] : list.filter(c => onWd.get(c.id) >= 2 && !lead.includes(c)), rest = list.filter(c => !reg.includes(c) && !lead.includes(c)), wdn = day.toLocaleDateString(loc(), { weekday: "long" });
       $("#dayAdd", el).innerHTML = list.length ? legend + (lead.length ? `<div class="tap-h">${L("Confirmed, first lesson to do", "Confermati, prima lezione da fare")} · ${lead.length}</div><div class="tap-grid">${lead.map(tile).join("")}</div>` : "") + (reg.length ? `<div class="tap-h">${L(`Usually on ${wdn}`, `Di solito il ${wdn}`)} · ${reg.length}</div><div class="tap-grid">${reg.map(tile).join("")}</div>` : "") + (rest.length ? `${reg.length || lead.length ? `<div class="tap-h">${L(`Other ${who()}`, `Altri ${who()}`)} · ${rest.length}</div>` : ""}<div class="tap-grid">${rest.map(tile).join("")}</div>` : "")
@@ -4003,7 +4005,7 @@ function dayRow(e, i, past) {
   const cr = !isVisit() && hasPack() && !isTrial(e.s) ? creditLeft(c) : null;
   const rf = ratingField(), stars = isVisit() && rf && st === "came" ? `<span class="stars" role="group" aria-label="${esc(L("Review stars", "Stelle recensione"))}">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-a="star" data-v="${v}" class="${+c.f[rf.k] >= v ? "on" : ""}" aria-label="${v}">★</button>`).join("")}</span>` : "";
   const paid = !isVisit() && e.kind === "book" ? dayPaid(c, e.d) : 0;
-  const sub = [time, tr(P.services[e.s]?.n), isVisit() && (c.size || 1) > 1 ? `${c.size} ${L("people", "persone")}` : "", cr ? (cr.left <= 1 ? `<b class="warn">${L(`${cr.left} left: offer the next package`, `${cr.left} rimaste: proponi il prossimo pacchetto`)}</b>` : L(`${cr.left} left`, `${cr.left} rimaste`)) : "", isTrial(e.s) && !c.first ? `<b class="warn">${L("free trial: follow up today", "prova gratuita: ricontatta oggi")}</b>` : ""].filter(Boolean).join(" · ");
+  const sub = [time, tr(P.services[e.s]?.n) + (e.ref.ts != null && P.services[e.ref.ts] ? " · " + trialSrcName(e.ref.ts) + (e.ref.tp ? " · " + (feeOf(e.ref.ts) && +P.services[e.ref.ts].rate ? usdF(Math.round(e.ref.tp / P.services[e.ref.ts].rate * 100) / 100) + " " + L("paid by the student", "pagati dallo studente") : L("paid ", "pagata ") + eur(e.ref.tp)) : "") : ""), isVisit() && (c.size || 1) > 1 ? `${c.size} ${L("people", "persone")}` : "", cr ? (cr.left <= 1 ? `<b class="warn">${L(`${cr.left} left: offer the next package`, `${cr.left} rimaste: proponi il prossimo pacchetto`)}</b>` : L(`${cr.left} left`, `${cr.left} rimaste`)) : "", isTrial(e.s) && !c.first ? `<b class="warn">${L("trial: follow up today", "prova: ricontatta oggi")}</b>` : ""].filter(Boolean).join(" · ");
   const badge = st === "plan" ? L("Booked", "Prenotata") : st === "came" ? L("Came", "C'era") : L("Missed", "Assente");
   const acts = st === "plan"
     ? (past ? `<button class="btn ghost sm ok" data-a="came">✓ ${L("Came", "C'era")}</button><button class="btn ghost sm" data-a="miss">${L("Missed", "Assente")}</button>` : "")
@@ -4013,6 +4015,39 @@ function dayRow(e, i, past) {
   return `<div class="dtile ${st}" data-i="${i}" style="--sc:${col(e.s)};--i:${i}">
     <div class="dt-top">${avatar(c)}<div class="day-n"><button type="button" class="lnk" data-a="open">${esc(c.name)}</button><small><i class="sd"></i>${sub}</small>${stars}</div><span class="dt-st">${badge}</span></div>
     ${meas}<div class="dt-bot">${paid ? `<b class="dt-p">${eur(paid)}</b>` : `<span class="dt-p muted">${st === "miss" ? L("no charge", "niente da pagare") : ""}</span>`}<div class="day-a">${acts}${owed ? `<button class="btn ghost sm" data-a="collect" title="${esc(L("Mark open payments as paid", "Segna i pagamenti aperti come pagati"))}">${L("Collect", "Incassa")} ${eur(owed)}</button>` : ""}${!isVisit() ? `<button class="btn ghost sm ic" data-a="items" aria-label="${esc(L("Add a service or product", "Aggiungi servizio o prodotto"))}" title="${esc(L("Add a service or product", "Aggiungi servizio o prodotto"))}">${icon(IC.plus)}</button><button class="btn ghost sm ic" data-a="del" aria-label="${esc(L("Remove", "Togli"))}" title="${esc(L("Remove", "Togli"))}">${icon(IC.x)}</button>` : ""}</div></div></div>`;
+}
+
+/* ================= trial lessons logged by hand (Gabri, 31 Dec 2026: from 1 January 2027) =================
+   A trial is marked as such, with where it comes from: a platform (Preply: the student pays, the platform keeps
+   100% of a trial with a new student, so nothing reaches the teacher but VAT is due on it), a private or a school lesson.
+   From P.trialLogFrom on, trials are no longer assumed (first tap, tracker start day): only the ones logged count. */
+const trialsLogged = day => !!P.trialLogFrom && isoDay(day) >= P.trialLogFrom;
+const trialSrcName = i => String(tr(P.services[i]?.n) || "").replace(/^(Lezione su|Lesson on|Lezioni alla|Lezione alla|Lessons at)\s+/i, "").replace(/^(Lezione|Lesson)\s+/i, "").replace(/^./, x => x.toUpperCase()) || "—";
+function trialIdxOrNew() { let i = P.services.findIndex(s => s.trial); if (i < 0) { P.services.push({ id: "s" + Date.now().toString(36) + "t", n: L("Trial lesson", "Lezione di prova"), p: 0, kind: "oneoff", trial: true }); i = P.services.length - 1; if (STORE.active) saveMeta({ services: P.services.map(s => ({ ...s })) }); } return i; }
+function trialModal(day) {
+  const srcs = P.services.map((s, i) => s.trial || ["pack", "sub"].includes(s.kind) ? null : i).filter(i => i != null);
+  const studs = DB.clients.filter(c => ["lead", "active", "risk", "lapsed"].includes(c.status) || !c.first).sort((a, b) => (a.first ? 1 : 0) - (b.first ? 1 : 0) || a.name.localeCompare(b.name));
+  const usdOf = i => { const s = P.services[i]; return s && +s.fee && +s.rate ? Math.round(s.p / (1 - s.fee) / s.rate) : 0; };
+  const form = modal(L("Trial lesson", "Lezione di prova") + " · " + fdate(day, { day: "numeric", month: "long" }), `
+    ${fld("tr_c", Cap(tr(P.who1)), selI("tr_c", [["new", L("New student…", "Nuovo studente…")], ...studs.map(c => [c.id, c.name + (c.first ? "" : " · " + L("no lessons yet", "ancora nessuna lezione"))])], "new"), "full")}
+    ${fld("tr_n", L("Name of the new student", "Nome del nuovo studente"), inp("tr_n", "", "text", 'autocomplete="off"'), "full")}
+    ${fld("tr_s", L("Where it comes from", "Da dove arriva"), selI("tr_s", srcs.map(i => [i, trialSrcName(i)]), srcs[0]), "full")}
+    ${fld("tr_p", L("Price the student paid", "Prezzo pagato dallo studente"), `<label class="pr-in"><span id="tr_cur"></span><input id="tr_p" name="tr_p" type="number" min="0" step="0.01" inputmode="decimal"></label>`, "full", "")}
+    <p class="muted-p full" id="tr_h" style="margin:0;font-size:.82rem"></p>`, fd => {
+    let c = fd.tr_c === "new" ? null : DB.clients[+fd.tr_c];
+    if (!c) { const n = (fd.tr_n || "").trim(); if (!n) return L("Write the student's name.", "Scrivi il nome dello studente."); c = addClient({ name: n, ch: Math.max(0, P.channels.findIndex(ch => new RegExp(trialSrcName(+fd.tr_s), "i").test(tr(ch.n)))), created: dayTime(day) }); }
+    const si = +fd.tr_s, sv = P.services[si], v = +fd.tr_p || 0, fee = +sv?.fee || 0, gross = fee && +sv.rate ? v * sv.rate : v;
+    const ti = trialIdxOrNew(), d = dayTime(day);
+    addSession(c, { d, s: ti, ns: 0, ts: si, tp: Math.round(gross * 100) / 100 });
+    if (!fee && v > 0) addPayment(c, { k: "svc", s: ti, a: v, d, m: methodsList()[0], st: "paid" }); // a paid private trial is income
+    persistClient(c); afterChange();
+    toast(`${c.name}: ${L("trial lesson", "lezione di prova")} · ${trialSrcName(si)}`);
+  });
+  const sel = $("#tr_s", form), pr = $("#tr_p", form), cur = $("#tr_cur", form), hint = $("#tr_h", form), who = $("#tr_c", form), nm = $("#tr_n", form).closest(".fld");
+  const upd = () => { const i = +sel.value, s = P.services[i], fee = +s?.fee || 0; cur.textContent = fee && +s.rate ? "$" : homeSym(); pr.value = fee ? usdOf(i) : 0;
+    hint.textContent = fee ? L(`${trialSrcName(i)} keeps 100% of a trial with a new student: nothing reaches you, but the VAT on it goes in Taxes.`, `${trialSrcName(i)} trattiene il 100% della prova con un nuovo studente: a te non arriva niente, ma l'IVA su quell'importo va nelle Tasse.`)
+      : L("0 if the trial is free. A paid trial counts as income.", "0 se la prova è gratuita. Una prova a pagamento conta come incasso."); };
+  sel.onchange = upd; who.onchange = () => nm.hidden = who.value !== "new"; upd();
 }
 
 /* ================= revenue: pick a month, compare it with the one before, see how it all grows =================
@@ -4421,11 +4456,16 @@ function taxMonths() {
   const out = new Map();
   for (const x of DB.txns) {
     if (x.st === "refund" || !(x.a > 0)) continue;
-    const mi = monthIdx(x.d), o = out.get(mi) || { mi, n: 0, net: 0, gross: 0, usd: 0, other: 0, otherN: 0 };
+    const mi = monthIdx(x.d), o = out.get(mi) || { mi, n: 0, net: 0, gross: 0, usd: 0, other: 0, otherN: 0, tn: 0, tg: 0 };
     const fee = x.k === "svc" ? feeOf(x.s) : 0;
     if (fee > 0) { const g = x.a / (1 - fee), rate = +P.services[x.s]?.rate || 0; o.n++; o.net += x.a; o.gross += g; if (rate) o.usd += g / rate; }
     else { o.other += x.a; o.otherN++; }
     out.set(mi, o);
+  }
+  for (const b of [...DB.books, ...(DB.upcoming || [])]) { // trials on a platform: the student pays, the platform keeps it all
+    if (b.ts == null || b.ns || !(b.tp > 0) || !(feeOf(b.ts) > 0)) continue;
+    const mi = monthIdx(b.d), o = out.get(mi) || { mi, n: 0, net: 0, gross: 0, usd: 0, other: 0, otherN: 0, tn: 0, tg: 0 }, rate = +P.services[b.ts]?.rate || 0;
+    o.tn++; o.tg += b.tp; o.gross += b.tp; if (rate) o.usd += b.tp / rate; out.set(mi, o);
   }
   const v = vatRate();
   return [...out.values()].map(o => ({ ...o, comm: o.gross - o.net, vat: (o.gross - o.net) * v })).sort((a, b) => b.mi - a.mi);
@@ -4435,25 +4475,25 @@ VIEWS.taxes = el => {
   let h = vhead(L("Taxes", "Tasse"), L("Taxes", "Tasse"), L(`VAT on ${plat}'s commission, month by month. Private and school ${unit()} owe no tax.`, `IVA sulla commissione di ${plat}, mese per mese. Le ${unit()} private e a scuola non pagano tasse.`), periodBar());
   if (!fs) { el.innerHTML = h + emptyState(L("No platform with a commission", "Nessuna piattaforma con commissione"), L("Set a commission on a service in Review prices (exchange rate and commission) to see the VAT here.", "Imposta una commissione su un servizio in Rivedi i prezzi (cambio e commissione) per vedere qui l'IVA."), false); return; }
   const r = rangeFor(PERIOD), a = monthIdx(r.a), b = monthIdx(r.b);
-  const rows = taxMonths().filter(o => o.mi >= a && o.mi <= b && o.n);
+  const rows = taxMonths().filter(o => o.mi >= a && o.mi <= b && (o.n || o.tn));
   const due = mi => { const d = monthDate(mi + 1); d.setDate(25); return d; };
   const last = rows[0], tot = k => sum(rows.map(o => o[k]));
   const curM = monthIdx(NOW), open = last && last.mi === curM && NOW.getDate() < daysIn(NOW.getFullYear(), NOW.getMonth());
   h += `<div class="pr-sum">
     <span><small>${last ? L(`VAT for ${monthLabel(last.mi, true)}`, `IVA di ${monthLabel(last.mi, true)}`) : L("VAT", "IVA")}</small><b>${last ? eur(last.vat) : "—"}</b><em>${last ? L(`to pay by ${fdate(due(last.mi))}`, `da versare entro il ${fdate(due(last.mi))}`) + (open ? L(" · month still running", " · mese ancora in corso") : "") : L("no lessons in the period", "nessuna lezione nel periodo")}</em></span>
     <span><small>${L("VAT in the period", "IVA nel periodo")}</small><b>${eur(tot("vat"))}</b><em>${L(`${nf(rows.length)} months · ${pct(v)} of the commission`, `${nf(rows.length)} mesi · ${pct(v)} della commissione`)}</em></span>
-    <span><small>${L(`Paid by students on ${plat}`, `Pagato dagli studenti su ${plat}`)}</small><b>${eur(tot("gross"))}</b><em>${usdF(tot("usd"))} · ${L(`${nf(tot("n"))} ${unit()}`, `${nf(tot("n"))} ${unit()}`)}</em></span>
+    <span><small>${L(`Paid by students on ${plat}`, `Pagato dagli studenti su ${plat}`)}</small><b>${eur(tot("gross"))}</b><em>${usdF(tot("usd"))} · ${L(`${nf(tot("n") + tot("tn"))} ${unit()}`, `${nf(tot("n") + tot("tn"))} ${unit()}`)}</em></span>
   </div>`;
   h += `<div class="panel pr-p"><div class="tablewrap"><table class="mm tax-t"><thead><tr><th>${L("Month", "Mese")}</th><th class="num">${L(`${Cap(unit())} on ${plat}`, `${Cap(unit())} su ${plat}`)}</th><th class="num">${L("Students paid", "Pagato dagli studenti")}</th><th class="num">${L(`${plat} commission`, `Commissione ${plat}`)} ${pct(fee)}</th><th class="num">${L("Reaches you", "Arriva a te")}</th><th class="num">${L("VAT to pay", "IVA da versare")} ${pct(v)}</th><th>${L("By", "Entro")}</th><th class="num">${L("Other lessons, no tax", "Altre lezioni, senza tasse")}</th></tr></thead><tbody>
     ${rows.length ? rows.map(o => `<tr><td><b>${esc(Cap(monthLabel(o.mi, true)))}</b>${o.mi === curM ? `<small class="sub">${L("still running", "in corso")}</small>` : ""}</td>
-      <td class="num">${nf(o.n)}</td>
+      <td class="num">${nf(o.n + (o.tn || 0))}${o.tn ? `<small class="sub">${L(`incl. ${o.tn} trial${o.tn > 1 ? "s" : ""}`, `di cui ${o.tn} ${o.tn > 1 ? "prove" : "prova"}`)}</small>` : ""}</td>
       <td class="num"><b>${eur(o.gross)}</b>${o.usd ? `<small class="sub">${usdF(Math.round(o.usd * 100) / 100)}</small>` : ""}</td>
-      <td class="num">${eur(o.comm)}</td>
+      <td class="num">${eur(o.comm)}${o.tg ? `<small class="sub">${L("trials ", "prove ")}${eur(o.tg)} (100%)</small>` : ""}</td>
       <td class="num">${eur(o.net)}</td>
       <td class="num"><b class="tax-v">${eur(o.vat)}</b></td>
       <td>${fdate(due(o.mi), { day: "numeric", month: "short", year: "numeric" })}</td>
       <td class="num">${o.otherN ? `${nf(o.otherN)}<small class="sub">${eur(o.other)}</small>` : "—"}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-s" style="text-align:center;padding:28px">${L(`No ${plat} lessons in this period.`, `Nessuna lezione su ${plat} in questo periodo.`)}</td></tr>`}
-    </tbody>${rows.length > 1 ? `<tfoot><tr><td><b>${L("Total", "Totale")}</b></td><td class="num">${nf(tot("n"))}</td><td class="num"><b>${eur(tot("gross"))}</b><small class="sub">${usdF(Math.round(tot("usd") * 100) / 100)}</small></td><td class="num">${eur(tot("comm"))}</td><td class="num">${eur(tot("net"))}</td><td class="num"><b class="tax-v">${eur(tot("vat"))}</b></td><td></td><td class="num">${nf(tot("otherN"))}<small class="sub">${eur(tot("other"))}</small></td></tr></tfoot>` : ""}</table></div>
+    </tbody>${rows.length > 1 ? `<tfoot><tr><td><b>${L("Total", "Totale")}</b></td><td class="num">${nf(tot("n") + tot("tn"))}</td><td class="num"><b>${eur(tot("gross"))}</b><small class="sub">${usdF(Math.round(tot("usd") * 100) / 100)}</small></td><td class="num">${eur(tot("comm"))}</td><td class="num">${eur(tot("net"))}</td><td class="num"><b class="tax-v">${eur(tot("vat"))}</b></td><td></td><td class="num">${nf(tot("otherN"))}<small class="sub">${eur(tot("other"))}</small></td></tr></tfoot>` : ""}</table></div>
     <p class="muted-p" style="margin:12px 0 0;font-size:.8rem">${L(`Students pay in dollars; amounts in ${CUR} use the exchange rate set in Review prices. The commission is the difference between what students pay and what reaches you. Check the amounts with your accountant before paying.`, `Gli studenti pagano in dollari; gli importi in ${CUR} usano il cambio impostato in Rivedi i prezzi. La commissione è la differenza tra quanto paga lo studente e quanto arriva a te. Controlla gli importi con il commercialista prima di pagare.`)}</p></div>
     <details class="panel pr-set"><summary>${L("VAT rate", "Aliquota IVA")}</summary><div class="fee-p"><div class="fee-r"><b>${L("VAT on the commission", "IVA sulla commissione")}</b><label><span><input type="number" class="fee-in" id="vatIn" min="0" max="99" step="1" value="${Math.round(v * 100)}"> %</span></label><small>${L("Commission and exchange rate are set in Review prices.", "Commissione e cambio si impostano in Rivedi i prezzi.")}</small></div></div></details>`;
   el.innerHTML = h;
@@ -4525,7 +4565,7 @@ function serClient(c) {
     f: c.f || {}, note: c.note || "", review: c.review || 0, created: new Date(c.created).toISOString(),
     sub: c.subActive ? { s: id(P.services, c.sub), active: true } : null,
     pays: c.txIdx.map(i => DB.txns[i]).sort((a, b) => a.d - b.d).map(x => ({ d: x.d.toISOString(), k: x.k, s: id(x.k === "ext" ? P.extras : P.services, x.s), a: netAmt(x), m: x.m, st: x.st })),
-    sess: [...DB.books.filter(b => b.c === c.id), ...(DB.upcoming || []).filter(u => u.c === c.id)].map(b => ({ d: b.d.toISOString(), s: id(P.services, b.s), ns: b.ns || 0 })),
+    sess: [...DB.books.filter(b => b.c === c.id), ...(DB.upcoming || []).filter(u => u.c === c.id)].map(b => ({ d: b.d.toISOString(), s: id(P.services, b.s), ns: b.ns || 0, ...(b.ts != null ? { ts: id(P.services, b.ts), tp: b.tp || 0 } : {}) })),
     ...(c.since ? { since: c.since } : {}), ...(c.prices?.length ? { prices: c.prices } : {}),
   };
 }
@@ -4536,7 +4576,7 @@ function buildDB(chunks) {
     const c = { id: db.clients.length, key, chunk: k, name: o.name || "—", email: o.email || "", phone: o.phone || "", origin: o.origin || "—", ch: find(P.channels, o.ch), seg: clamp(o.seg || 0, 0, P.segments.length - 1), size: o.size || 1, freq: o.freq || 1, f: o.f || {}, note: o.note || "", review: o.review || 0, created: new Date(o.created || Date.now()), txIdx: [], subActive: !!o.sub?.active, sub: o.sub ? find(P.services, o.sub.s) : undefined, lang: "en", since: o.since || null, prices: Array.isArray(o.prices) && o.prices.length ? o.prices : null };
     db.clients.push(c);
     for (const p of o.pays || []) db.txns.push({ id: 0, c: c.id, d: new Date(p.d), k: p.k === "ext" ? "ext" : "svc", s: find(p.k === "ext" ? P.extras : P.services, p.s), a: +p.a || 0, m: p.m || "Other", st: p.st || "paid" });
-    for (const b of o.sess || []) { const d = new Date(b.d), s = find(P.services, b.s); if (d > NOW) db.upcoming.push({ c: c.id, d, s }); else db.books.push({ c: c.id, d, s, ns: b.ns || 0, size: c.size }); }
+    for (const b of o.sess || []) { const d = new Date(b.d), s = find(P.services, b.s), tt = b.ts != null ? { ts: find(P.services, b.ts), tp: +b.tp || 0 } : {}; if (d > NOW) db.upcoming.push({ c: c.id, d, s, ...tt }); else db.books.push({ c: c.id, d, s, ns: b.ns || 0, size: c.size, ...tt }); }
   }
   db.clients.sort((a, b) => a.created - b.created);
   const remap = new Map(); db.clients.forEach((c, i) => { remap.set(c.id, i); c.id = i; });
@@ -5079,7 +5119,7 @@ function portalTables(texts) {
 // from/to (optional): only what falls in those days is cleared, the rest of each history stays
 function clearHistory(ids, from, to) {
   if (!ids.size) return;
-  const hit = x => ids.has(x.c) && (!from || (x.d >= from && x.d < to));
+  const hit = x => ids.has(x.c) && x.ts == null && (!from || (x.d >= from && x.d < to)); // trials logged by hand stay
   DB.txns = DB.txns.filter(x => !hit(x)).map((x, i) => ({ ...x, id: i }));
   DB.books = DB.books.filter(x => !hit(x));
   DB.upcoming = (DB.upcoming || []).filter(x => !hit(x));
@@ -5402,7 +5442,7 @@ function importTracker(text) {
     else { nUpd++; if (at(p.start) < c.created) c.created = at(p.start); for (const k in f) if (!c.f[k]) c.f[k] = f[k]; if (!c.note && note) c.note = note; }
     if (new Set(p.lessons.map(l => srcKind(l.src))).size > 1) moved++;
     // the tracker has no trial dates: placed on the start day, once
-    if (P.trialFirst && !p.trial && !DB.books.some(b => b.c === c.id && isTrialSvc(b.s))) { addSession(c, { d: at(p.start), s: trialFor(), ns: 0 }, true); nTrial++; }
+    if (P.trialFirst && !p.trial && !(P.trialLogFrom && p.start >= P.trialLogFrom) && !DB.books.some(b => b.c === c.id && isTrialSvc(b.s))) { addSession(c, { d: at(p.start), s: trialFor(), ns: 0 }, true); nTrial++; }
     for (const l of p.lessons) {
       const d = at(l.d);
       if (!(l.a > 0)) { addSession(c, { d, s: trialFor(), ns: 0 }, true); nTrial++; continue; } // a lesson at 0 is a free trial
